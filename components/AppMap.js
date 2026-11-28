@@ -1,17 +1,7 @@
 import React, { forwardRef } from "react";
-import { Platform } from "react-native";
-import Constants, { ExecutionEnvironment } from "expo-constants";
 import { colors } from "./theme";
 
-/**
- * Uygulamanın harita bileşeni (react-native-maps).
- *
- * Derlenmiş Android uygulamasında harita şimdilik KAPALI: haritalı iki derleme (Google Maps ve MapLibre)
- * telefonda açılışta kapandı; sebep cihaz kaydı (adb logcat) okunmadan bulunamadı. Bu sürümde ana ekran
- * işletme listesini gösterir. iOS (Apple Haritalar) ve Expo Go'da harita çalışır.
- */
-export const MAP_AVAILABLE =
-  Platform.OS !== "android" || Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+/** Uygulamanın harita bileşeni (react-native-maps): Android'de Google Maps, iOS'ta Apple Haritalar. */
 
 const AppMap = forwardRef(function AppMap(
   { style, initialRegion, padding, salons, selectedId, renderMarker, onMarkerPress, onMapPress, route, tracksMarkers },
