@@ -1,4 +1,4 @@
-import Constants from "expo-constants";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import { Platform } from "react-native";
 
 /**
@@ -21,6 +21,15 @@ function resolveApiUrl() {
 }
 
 export const API_URL = resolveApiUrl();
+
+/**
+ * Harita kullanılabilir mi? Android'de Google Maps anahtarı olmadan harita derlenmiş uygulamayı çökertir;
+ * o durumda ana ekran liste gösterir. Expo Go ve iOS (Apple Haritalar) anahtarsız çalışır.
+ */
+export const MAPS_AVAILABLE =
+  Platform.OS !== "android" ||
+  Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
+  Constants.expoConfig?.extra?.androidMaps === true;
 export const SOCKET_URL = API_URL.replace(/\/api$/, "");
 export const APP_SCHEME = "bibakim";
 export const REQUEST_TIMEOUT_MS = 15000;

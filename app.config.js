@@ -3,6 +3,11 @@
 
 const IS_PROD = process.env.APP_VARIANT === "production";
 
+// Google Maps Android anahtarı biçim olarak geçerli mi (AIza + 35 karakter). Değilse harita bileşeni
+// derlenmiş uygulamada çöker; uygulama bunun yerine liste gösterir (extra.androidMaps=false).
+const MAPS_KEY = (process.env.GOOGLE_MAPS_ANDROID_API_KEY || "").trim();
+const HAS_MAPS_KEY = /^AIza[0-9A-Za-z_-]{35}$/.test(MAPS_KEY);
+
 module.exports = {
   expo: {
     name: "BiBakım",
@@ -31,10 +36,22 @@ module.exports = {
         NSPrivacyTracking: false,
         NSPrivacyTrackingDomains: [],
         NSPrivacyAccessedAPITypes: [
-          { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults", NSPrivacyAccessedAPITypeReasons: ["CA92.1"] },
-          { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp", NSPrivacyAccessedAPITypeReasons: ["C617.1"] },
-          { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategorySystemBootTime", NSPrivacyAccessedAPITypeReasons: ["35F9.1"] },
-          { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryDiskSpace", NSPrivacyAccessedAPITypeReasons: ["E174.1"] },
+          {
+            NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults",
+            NSPrivacyAccessedAPITypeReasons: ["CA92.1"],
+          },
+          {
+            NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp",
+            NSPrivacyAccessedAPITypeReasons: ["C617.1"],
+          },
+          {
+            NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategorySystemBootTime",
+            NSPrivacyAccessedAPITypeReasons: ["35F9.1"],
+          },
+          {
+            NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryDiskSpace",
+            NSPrivacyAccessedAPITypeReasons: ["E174.1"],
+          },
         ],
         NSPrivacyCollectedDataTypes: [
           ["NSPrivacyCollectedDataTypeName", true],
@@ -73,12 +90,8 @@ module.exports = {
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.RECORD_AUDIO",
       ],
-      config: {
-        // react-native-maps için Android Maps SDK anahtarı (Google Cloud'da Android uygulamasıyla kısıtlanmalı).
-        googleMaps: {
-          apiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY || "",
-        },
-      },
+      // react-native-maps için Android Maps SDK anahtarı (Google Cloud'da Android uygulamasıyla kısıtlanmalı).
+      ...(HAS_MAPS_KEY ? { config: { googleMaps: { apiKey: MAPS_KEY } } } : {}),
     },
     web: {
       favicon: "./assets/favicon.png",
@@ -128,6 +141,7 @@ module.exports = {
     owner: "myexpos",
     extra: {
       isProduction: IS_PROD,
+      androidMaps: HAS_MAPS_KEY,
       eas: { projectId: "8718311a-3b81-4b7c-9004-e411b49fc898" },
     },
   },

@@ -59,6 +59,10 @@ Hedef: Play Store ve App Store'da yayın — prototip değil, mağaza kuralları
 - Şirket bilgisi (faturayı kesen taraf, Symmetry Group): backend `.env` → `COMPANY_*`, API `/api/meta/company`;
   uygulamada Hakkında + KVKK, panelde yasal sayfalar. Boşsa gösterilmez; production'da zorunlu. İletişim alanı
   `SUPPORT_EMAIL`'den gelir (şirketin genel e-postası değil)
+- Android Google Maps: anahtar (`GOOGLE_MAPS_ANDROID_API_KEY`, yerelde .env, bulutta EAS ortam değişkeni) biçimce
+  geçersizse harita yerine liste gösterilir (anahtarsız harita derlenmiş uygulamayı çökertir). Anahtar Google Cloud'da
+  `com.symmetrygroup.bibakim` + SHA-1 `19:94:8F:CE:84:3B:AB:28:DD:2D:DE:62:55:AD:79:C8:95:B7:8F:17` (EAS imza anahtarı) ile kısıtlanmalı
+- Telefona kurulan deneme: `eas build -p android --profile preview` (APK, yerel sunucuya 192.168.0.6 üzerinden bağlanır)
 - iOS: `app.config.js` → `ios.privacyManifests` (izleme yok, konum cihazda kalır); iOS haritası Apple Maps
 - Tasarım: tek vurgu rengi `#C9184A` (`colors.primary`), beyaz başlık ve alt menü, gri yüzey üzerinde gruplu kartlar,
   Ionicons çizgi ikonlar. Renkleri ekranlara sabit yazma; `components/theme.js`'ten al
