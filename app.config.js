@@ -60,7 +60,12 @@ module.exports = {
         foregroundImage: "./assets/adaptive-icon.png",
         backgroundColor: "#C9184A",
       },
-      permissions: ["android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"],
+      // Açık liste: yalnızca bunlar istenir (canlı deneme için kamera, harita için konum).
+      permissions: [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.CAMERA",
+      ],
       // Play Store incelemesinde sorun çıkaran, uygulamanın kullanmadığı izinler.
       blockedPermissions: [
         "android.permission.SYSTEM_ALERT_WINDOW",
