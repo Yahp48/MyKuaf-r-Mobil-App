@@ -1,11 +1,17 @@
-import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import React, { useRef, useState } from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useApp } from "../context/AppContext";
-import { Button, Checkbox, Field } from "../components/ui";
 import { colors } from "../components/theme";
 import { toast } from "../components/Feedback";
+import {
+  AuthButton,
+  AuthCheck,
+  AuthInput,
+  AuthLayout,
+  PasswordStrength,
+  PasswordToggle,
+} from "../components/AuthLayout";
 
 const PASSWORD_RULE = /^(?=.*[A-Za-zÇĞİÖŞÜçğıöşü])(?=.*\d).{8,128}$/;
 
@@ -15,10 +21,17 @@ export default function SignUpScreen({ navigation }) {
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showReferral, setShowReferral] = useState(false);
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const emailRef = useRef(null);
+  const phoneRef = useRef(null);
+  const passwordRef = useRef(null);
 
-  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
+  const set = (key) => (value) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
+  };
 
   const validate = () => {
     const e = {};
@@ -27,17 +40,14 @@ export default function SignUpScreen({ navigation }) {
     if (form.phone && !/^(\+90|0)?5\d{9}$/.test(form.phone.replace(/[\s()-]/g, ""))) {
       e.phone = "Geçerli bir cep telefonu girin (5XX XXX XX XX)";
     }
-    if (!PASSWORD_RULE.test(form.password)) e.password = "En az 8 karakter, en az bir harf ve bir rakam";
+    if (!PASSWORD_RULE.test(form.password)) e.password = "En az 8 karakter; en az bir harf ve bir rakam";
+    if (!acceptTerms) e.terms = "Devam etmek için kullanım koşullarını ve KVKK metnini onaylayın";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
   const handleSignUp = async () => {
     if (!validate()) return;
-    if (!acceptTerms) {
-      toast.error("Onay gerekli", "Devam etmek için kullanım koşullarını ve KVKK aydınlatma metnini onaylayın.");
-      return;
-    }
     setLoading(true);
     try {
       await actions.signUp({
@@ -56,111 +66,143 @@ export default function SignUpScreen({ navigation }) {
   };
 
   return (
-    <LinearGradient colors={["#FDEEF2", "#F5F5F7"]} style={styles.container}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.container}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <View style={styles.logoBox}>
-            <Ionicons name="cut-outline" size={60} color={colors.primary} />
-            <Text style={styles.appName}>Yeni hesap oluşturun</Text>
-          </View>
-
-          <Field
-            icon="person-outline"
-            placeholder="Ad Soyad"
-            value={form.name}
-            onChangeText={set("name")}
-            autoCapitalize="words"
-            autoComplete="name"
-            textContentType="name"
-            error={errors.name}
-            accessibilityLabel="Ad soyad"
-          />
-          <Field
-            icon="mail-outline"
-            placeholder="E-posta adresiniz"
-            value={form.email}
-            onChangeText={set("email")}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-            textContentType="emailAddress"
-            error={errors.email}
-            accessibilityLabel="E-posta"
-          />
-          <Field
-            icon="phone"
-            placeholder="Cep telefonu (isteğe bağlı)"
-            value={form.phone}
-            onChangeText={set("phone")}
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            textContentType="telephoneNumber"
-            error={errors.phone}
-            accessibilityLabel="Cep telefonu"
-          />
-          <Field
-            icon="card-giftcard"
-            placeholder="Davet kodu (isteğe bağlı)"
-            value={form.referralCode}
-            onChangeText={(v) =>
-              set("referralCode")(
-                v
-                  .replace(/[^A-Za-z0-9]/g, "")
-                  .slice(0, 6)
-                  .toUpperCase(),
-              )
-            }
-            autoCapitalize="characters"
-            accessibilityLabel="Davet kodu"
-          />
-          <Field
-            icon="lock-outline"
-            placeholder="Şifre (en az 8 karakter, harf ve rakam)"
-            value={form.password}
-            onChangeText={set("password")}
-            secureTextEntry={!showPassword}
-            autoComplete="new-password"
-            textContentType="newPassword"
-            error={errors.password}
-            accessibilityLabel="Şifre"
-            right={
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)} hitSlop={10}>
-                <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={20} color="#A1A1A6" />
-              </TouchableOpacity>
-            }
-          />
-
-          <Checkbox checked={acceptTerms} onChange={setAcceptTerms}>
-            <Text style={styles.consent}>
-              <Text style={styles.link} onPress={() => navigation.navigate("Privacy")}>
-                Kullanım koşullarını ve KVKK aydınlatma metnini
-              </Text>{" "}
-              okudum, kabul ediyorum.
-            </Text>
-          </Checkbox>
-          <Checkbox checked={marketingOptIn} onChange={setMarketingOptIn}>
-            <Text style={styles.consent}>
-              Kampanya ve fırsatlardan e-posta/SMS ile haberdar olmak istiyorum (isteğe bağlı).
-            </Text>
-          </Checkbox>
-
-          <Button title="Kayıt Ol" onPress={handleSignUp} loading={loading} style={{ marginTop: 16 }} />
-
-          <TouchableOpacity style={styles.bottomLink} onPress={() => navigation.goBack()}>
-            <Text style={styles.link}>Zaten hesabınız var mı? Giriş yapın</Text>
+    <AuthLayout
+      compact
+      onBack={() => navigation.goBack()}
+      title="Hesap oluşturun"
+      subtitle="Bir dakikada kaydolun, randevunuzu hemen alın."
+      footer={
+        <>
+          <Text style={styles.footerText}>Zaten hesabınız var mı? </Text>
+          <TouchableOpacity onPress={() => navigation.goBack()} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.link}>Giriş yapın</Text>
           </TouchableOpacity>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </LinearGradient>
+        </>
+      }
+    >
+      <AuthInput
+        label="Ad soyad"
+        icon="person-outline"
+        placeholder="Adınız ve soyadınız"
+        value={form.name}
+        onChangeText={set("name")}
+        error={errors.name}
+        autoCapitalize="words"
+        autoComplete="name"
+        textContentType="name"
+        returnKeyType="next"
+        onSubmitEditing={() => emailRef.current?.focus()}
+      />
+      <AuthInput
+        ref={emailRef}
+        label="E-posta"
+        icon="mail-outline"
+        placeholder="ornek@eposta.com"
+        value={form.email}
+        onChangeText={set("email")}
+        error={errors.email}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoComplete="email"
+        textContentType="emailAddress"
+        returnKeyType="next"
+        onSubmitEditing={() => phoneRef.current?.focus()}
+      />
+      <AuthInput
+        ref={phoneRef}
+        label="Cep telefonu (isteğe bağlı)"
+        icon="call-outline"
+        placeholder="5XX XXX XX XX"
+        value={form.phone}
+        onChangeText={set("phone")}
+        error={errors.phone}
+        hint="Salon, randevunuzla ilgili size bu numaradan ulaşır."
+        keyboardType="phone-pad"
+        autoComplete="tel"
+        textContentType="telephoneNumber"
+        returnKeyType="next"
+        onSubmitEditing={() => passwordRef.current?.focus()}
+      />
+      <AuthInput
+        ref={passwordRef}
+        label="Şifre"
+        icon="lock-closed-outline"
+        placeholder="En az 8 karakter"
+        value={form.password}
+        onChangeText={set("password")}
+        error={errors.password}
+        hint={form.password ? undefined : "En az 8 karakter; en az bir harf ve bir rakam."}
+        secureTextEntry={!showPassword}
+        autoComplete="new-password"
+        textContentType="newPassword"
+        right={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((s) => !s)} />}
+      />
+      <PasswordStrength value={form.password} />
+
+      {showReferral ? (
+        <AuthInput
+          label="Davet kodu"
+          icon="gift-outline"
+          placeholder="ÖR. AB12CD"
+          value={form.referralCode}
+          onChangeText={(v) =>
+            set("referralCode")(
+              v
+                .replace(/[^A-Za-z0-9]/g, "")
+                .slice(0, 6)
+                .toUpperCase(),
+            )
+          }
+          autoCapitalize="characters"
+          autoFocus
+          hint="Arkadaşınızın kodu; ilk randevunuzdan sonra ikiniz de puan kazanırsınız."
+        />
+      ) : (
+        <TouchableOpacity
+          style={styles.referral}
+          onPress={() => setShowReferral(true)}
+          accessibilityRole="button"
+          hitSlop={6}
+        >
+          <Ionicons name="gift-outline" size={18} color={colors.primary} />
+          <Text style={styles.link}>Davet kodunuz var mı?</Text>
+        </TouchableOpacity>
+      )}
+
+      <View style={styles.consents}>
+        <AuthCheck
+          checked={acceptTerms}
+          onChange={(v) => {
+            setAcceptTerms(v);
+            if (v && errors.terms) setErrors((e) => ({ ...e, terms: undefined }));
+          }}
+        >
+          <Text style={styles.consent}>
+            <Text style={styles.consentLink} onPress={() => navigation.navigate("Privacy")}>
+              Kullanım koşullarını ve KVKK aydınlatma metnini
+            </Text>{" "}
+            okudum, kabul ediyorum.
+          </Text>
+        </AuthCheck>
+        {errors.terms ? <Text style={styles.error}>{errors.terms}</Text> : null}
+        <AuthCheck checked={marketingOptIn} onChange={setMarketingOptIn}>
+          <Text style={styles.consent}>Kampanya ve fırsatlardan e-posta/SMS ile haberdar olmak istiyorum.</Text>
+          <Text style={styles.optional}>İsteğe bağlı · istediğiniz zaman kapatabilirsiniz</Text>
+        </AuthCheck>
+      </View>
+
+      <AuthButton title="Hesap oluştur" onPress={handleSignUp} loading={loading} style={{ marginTop: 18 }} />
+    </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  scroll: { flexGrow: 1, justifyContent: "center", padding: 28 },
-  logoBox: { alignItems: "center", marginBottom: 24 },
-  appName: { fontSize: 22, fontWeight: "bold", color: colors.primary, marginTop: 8 },
-  consent: { fontSize: 13, color: colors.text, lineHeight: 19 },
-  link: { color: colors.primary, fontWeight: "600" },
-  bottomLink: { alignItems: "center", paddingVertical: 18 },
+  link: { color: colors.primary, fontSize: 14.5, fontWeight: "700" },
+  footerText: { color: colors.muted, fontSize: 14.5 },
+  referral: { flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", marginBottom: 6 },
+  consents: { marginTop: 10, gap: 2 },
+  consent: { fontSize: 13.5, color: colors.text, lineHeight: 19 },
+  consentLink: { color: colors.primary, fontWeight: "600" },
+  optional: { fontSize: 12, color: colors.muted, marginTop: 2 },
+  error: { color: colors.danger, fontSize: 12.5, marginLeft: 34, marginTop: -2, marginBottom: 4 },
 });
