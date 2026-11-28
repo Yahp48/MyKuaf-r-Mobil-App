@@ -85,7 +85,7 @@ module.exports = {
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.RECORD_AUDIO",
       ],
-      // Android haritası MapLibre + OpenFreeMap (components/AppMap.js): Google Maps anahtarı gerekmez.
+      // Android derlemesinde harita şimdilik kapalı (components/AppMap.js); Google Maps anahtarı eklenmez.
     },
     web: {
       favicon: "./assets/favicon.png",
@@ -99,8 +99,6 @@ module.exports = {
           android: { usesCleartextTraffic: !IS_PROD },
         },
       ],
-      // Android haritası (açık harita, anahtarsız)
-      "@maplibre/maplibre-react-native",
       [
         "expo-location",
         {

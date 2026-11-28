@@ -59,8 +59,9 @@ Hedef: Play Store ve App Store'da yayın — prototip değil, mağaza kuralları
 - Şirket bilgisi (faturayı kesen taraf, Symmetry Group): backend `.env` → `COMPANY_*`, API `/api/meta/company`;
   uygulamada Hakkında + KVKK, panelde yasal sayfalar. Boşsa gösterilmez; production'da zorunlu. İletişim alanı
   `SUPPORT_EMAIL`'den gelir (şirketin genel e-postası değil)
-- Harita: `components/AppMap.js`. Derlenmiş Android uygulamasında MapLibre + OpenFreeMap (açık veri, anahtar/ödeme yok;
-  Google Maps anahtarı bulunan derleme açılışta çöküyordu ve Google fatura hesabı Türkiye'de ön ödeme istiyor).
+- Harita: `components/AppMap.js` (react-native-maps). Derlenmiş ANDROID uygulamasında harita ŞİMDİLİK KAPALI
+  (`MAP_AVAILABLE`), ana ekran işletme listesini açar: Google Maps anahtarlı ve MapLibre'li derlemeler telefonda
+  açılışta kapandı, sebep cihaz kaydı (adb logcat) okunmadan bulunamadı. Haritayı açmadan önce logcat ile teşhis edin.
   iOS'ta Apple Haritalar, Expo Go'da react-native-maps. İmza SHA-1 (EAS): 19:94:8F:CE:84:3B:AB:28:DD:2D:DE:62:55:AD:79:C8:95:B7:8F:17
 - Telefona kurulan deneme: `eas build -p android --profile preview` (APK, yerel sunucuya 192.168.0.6 üzerinden bağlanır)
 - iOS: `app.config.js` → `ios.privacyManifests` (izleme yok, konum cihazda kalır); iOS haritası Apple Maps

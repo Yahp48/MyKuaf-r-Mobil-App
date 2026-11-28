@@ -14,7 +14,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import AppMap from "../components/AppMap";
+import AppMap, { MAP_AVAILABLE } from "../components/AppMap";
 import * as Location from "expo-location";
 import polyline from "@mapbox/polyline";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -286,6 +286,14 @@ export default function HomeScreen({ navigation, route: navRoute }) {
     if (listOpen) listSheetRef.current?.snapTo("half");
   }, [listOpen]);
 
+  // Harita kapalıysa (derlenmiş Android) işletmeler yüklenince liste kendiliğinden açılır.
+  const autoListed = useRef(false);
+  useEffect(() => {
+    if (MAP_AVAILABLE || autoListed.current || !salons.length) return;
+    autoListed.current = true;
+    setListOpen(true);
+  }, [salons.length]);
+
   // Vitrinden bir salona dokunulunca harita o salonu açar (listede yoksa gelen özet kullanılır).
   const focusSalon = navRoute?.params?.focusSalon;
   useEffect(() => {
@@ -303,43 +311,57 @@ export default function HomeScreen({ navigation, route: navRoute }) {
 
   return (
     <View style={styles.container} onLayout={(e) => setScreenHeight(e.nativeEvent.layout.height)}>
-      <AppMap
-        ref={mapRef}
-        style={StyleSheet.absoluteFill}
-        initialRegion={FALLBACK_REGION}
-        padding={{ top: insets.top + 100, right: 0, bottom: navHeight, left: 0 }}
-        salons={visibleSalons}
-        selectedId={selected?.id}
-        tracksMarkers={tracksMarkers}
-        route={activeRoute?.coords}
-        onMarkerPress={selectSalon}
-        onMapPress={() => {
-          Keyboard.dismiss();
-          if (selected) salonSheetRef.current?.close();
-        }}
-        renderMarker={(salon, isSel) => (
-          <View style={styles.marker}>
-            <View
-              style={[
-                styles.pin,
-                salon.bookable === false && styles.pinListing,
-                salon.isOpenNow === false && styles.pinClosed,
-                isSel && styles.pinSelected,
-              ]}
-            >
-              <Ionicons name="cut" size={isSel ? 18 : 14} color={salon.bookable === false ? colors.primary : "#fff"} />
-              {salon.discount?.activeToday ? (
-                <View style={styles.pinDeal}>
-                  <Text style={styles.pinDealText}>%</Text>
-                </View>
-              ) : null}
+      {!MAP_AVAILABLE ? (
+        <View style={[StyleSheet.absoluteFill, styles.noMap, { paddingTop: insets.top + 150 }]}>
+          <Ionicons name="list-outline" size={36} color={colors.faint} />
+          <Text style={styles.noMapText}>Yakınınızdaki işletmeler listede.</Text>
+          <TouchableOpacity style={styles.noMapBtn} onPress={openList} accessibilityRole="button">
+            <Text style={styles.noMapBtnText}>İşletmeleri listele</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <AppMap
+          ref={mapRef}
+          style={StyleSheet.absoluteFill}
+          initialRegion={FALLBACK_REGION}
+          padding={{ top: insets.top + 100, right: 0, bottom: navHeight, left: 0 }}
+          salons={visibleSalons}
+          selectedId={selected?.id}
+          tracksMarkers={tracksMarkers}
+          route={activeRoute?.coords}
+          onMarkerPress={selectSalon}
+          onMapPress={() => {
+            Keyboard.dismiss();
+            if (selected) salonSheetRef.current?.close();
+          }}
+          renderMarker={(salon, isSel) => (
+            <View style={styles.marker}>
+              <View
+                style={[
+                  styles.pin,
+                  salon.bookable === false && styles.pinListing,
+                  salon.isOpenNow === false && styles.pinClosed,
+                  isSel && styles.pinSelected,
+                ]}
+              >
+                <Ionicons
+                  name="cut"
+                  size={isSel ? 18 : 14}
+                  color={salon.bookable === false ? colors.primary : "#fff"}
+                />
+                {salon.discount?.activeToday ? (
+                  <View style={styles.pinDeal}>
+                    <Text style={styles.pinDealText}>%</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text style={[styles.markerLabel, isSel && styles.markerLabelSel]} numberOfLines={1}>
+                {salon.name}
+              </Text>
             </View>
-            <Text style={[styles.markerLabel, isSel && styles.markerLabelSel]} numberOfLines={1}>
-              {salon.name}
-            </Text>
-          </View>
-        )}
-      />
+          )}
+        />
+      )}
 
       {/* Üst: arama + filtreler */}
       <View style={[styles.top, { paddingTop: insets.top + 10 }]} pointerEvents="box-none">
@@ -633,6 +655,10 @@ function SalonListItem({ salon, onPress }) {
 }
 
 const styles = StyleSheet.create({
+  noMap: { alignItems: "center", backgroundColor: colors.surface, paddingHorizontal: 32, gap: 12 },
+  noMapText: { fontSize: 15, color: colors.muted, textAlign: "center", lineHeight: 21 },
+  noMapBtn: { backgroundColor: colors.primary, borderRadius: 14, paddingHorizontal: 20, paddingVertical: 12 },
+  noMapBtnText: { color: "#fff", fontSize: 15, fontWeight: "700" },
   container: { flex: 1, backgroundColor: colors.surface },
   top: { position: "absolute", top: 0, left: 0, right: 0 },
   search: {
