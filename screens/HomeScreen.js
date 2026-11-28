@@ -14,7 +14,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import MapView, { Marker, Polyline } from "react-native-maps";
+import AppMap from "../components/AppMap";
 import * as Location from "expo-location";
 import polyline from "@mapbox/polyline";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -29,7 +29,6 @@ import { useApp } from "../context/AppContext";
 import { useRealtimeEvent } from "../services/realtime";
 import { mapsApi, salonApi } from "../services/api";
 import { confirm, toast } from "../components/Feedback";
-import { MAPS_AVAILABLE } from "../config";
 
 // Konum izni yoksa / alınamazsa gösterilecek bölge (İstanbul, iki yaka)
 const FALLBACK_REGION = { latitude: 41.025, longitude: 29.015, latitudeDelta: 0.14, longitudeDelta: 0.14 };
@@ -304,77 +303,43 @@ export default function HomeScreen({ navigation, route: navRoute }) {
 
   return (
     <View style={styles.container} onLayout={(e) => setScreenHeight(e.nativeEvent.layout.height)}>
-      {!MAPS_AVAILABLE ? (
-        <View style={[StyleSheet.absoluteFill, styles.noMap, { paddingTop: insets.top + 150 }]}>
-          <Ionicons name="map-outline" size={40} color={colors.faint} />
-          <Text style={styles.noMapText}>Harita bu sürümde kapalı. Yakınınızdaki işletmeler listede.</Text>
-          <TouchableOpacity style={styles.noMapBtn} onPress={openList} accessibilityRole="button">
-            <Text style={styles.noMapBtnText}>İşletmeleri listele</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <MapView
-          ref={mapRef}
-          style={StyleSheet.absoluteFill}
-          initialRegion={FALLBACK_REGION}
-          showsUserLocation
-          showsMyLocationButton={false}
-          showsCompass={false}
-          toolbarEnabled={false}
-          showsPointsOfInterest={false}
-          mapPadding={{ top: insets.top + 100, right: 0, bottom: navHeight, left: 0 }}
-          onPress={(e) => {
-            // Android'de işarete dokunmak haritaya da "marker-press" olarak iletilir; kartı kapatma.
-            if (e.nativeEvent?.action === "marker-press") return;
-            Keyboard.dismiss();
-            if (selected) salonSheetRef.current?.close();
-          }}
-        >
-          {visibleSalons.map((salon) => {
-            const isSel = selected?.id === salon.id;
-            return (
-              <Marker
-                key={salon.id}
-                coordinate={{ latitude: salon.latitude, longitude: salon.longitude }}
-                onPress={(e) => {
-                  e.stopPropagation?.();
-                  selectSalon(salon);
-                }}
-                anchor={{ x: 0.5, y: 0.32 }}
-                tracksViewChanges={tracksMarkers}
-                zIndex={isSel ? 10 : 1}
-                accessibilityLabel={salon.name}
-              >
-                <View style={styles.marker}>
-                  <View
-                    style={[
-                      styles.pin,
-                      salon.bookable === false && styles.pinListing,
-                      salon.isOpenNow === false && styles.pinClosed,
-                      isSel && styles.pinSelected,
-                    ]}
-                  >
-                    <Ionicons
-                      name="cut"
-                      size={isSel ? 18 : 14}
-                      color={salon.bookable === false ? colors.primary : "#fff"}
-                    />
-                    {salon.discount?.activeToday ? (
-                      <View style={styles.pinDeal}>
-                        <Text style={styles.pinDealText}>%</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                  <Text style={[styles.markerLabel, isSel && styles.markerLabelSel]} numberOfLines={1}>
-                    {salon.name}
-                  </Text>
+      <AppMap
+        ref={mapRef}
+        style={StyleSheet.absoluteFill}
+        initialRegion={FALLBACK_REGION}
+        padding={{ top: insets.top + 100, right: 0, bottom: navHeight, left: 0 }}
+        salons={visibleSalons}
+        selectedId={selected?.id}
+        tracksMarkers={tracksMarkers}
+        route={activeRoute?.coords}
+        onMarkerPress={selectSalon}
+        onMapPress={() => {
+          Keyboard.dismiss();
+          if (selected) salonSheetRef.current?.close();
+        }}
+        renderMarker={(salon, isSel) => (
+          <View style={styles.marker}>
+            <View
+              style={[
+                styles.pin,
+                salon.bookable === false && styles.pinListing,
+                salon.isOpenNow === false && styles.pinClosed,
+                isSel && styles.pinSelected,
+              ]}
+            >
+              <Ionicons name="cut" size={isSel ? 18 : 14} color={salon.bookable === false ? colors.primary : "#fff"} />
+              {salon.discount?.activeToday ? (
+                <View style={styles.pinDeal}>
+                  <Text style={styles.pinDealText}>%</Text>
                 </View>
-              </Marker>
-            );
-          })}
-          {activeRoute && <Polyline coordinates={activeRoute.coords} strokeColor={colors.primary} strokeWidth={5} />}
-        </MapView>
-      )}
+              ) : null}
+            </View>
+            <Text style={[styles.markerLabel, isSel && styles.markerLabelSel]} numberOfLines={1}>
+              {salon.name}
+            </Text>
+          </View>
+        )}
+      />
 
       {/* Üst: arama + filtreler */}
       <View style={[styles.top, { paddingTop: insets.top + 10 }]} pointerEvents="box-none">
@@ -668,10 +633,6 @@ function SalonListItem({ salon, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  noMap: { alignItems: "center", backgroundColor: colors.surface, paddingHorizontal: 32, gap: 12 },
-  noMapText: { fontSize: 15, color: colors.muted, textAlign: "center", lineHeight: 21 },
-  noMapBtn: { backgroundColor: colors.primary, borderRadius: 14, paddingHorizontal: 20, paddingVertical: 12 },
-  noMapBtnText: { color: "#fff", fontSize: 15, fontWeight: "700" },
   container: { flex: 1, backgroundColor: colors.surface },
   top: { position: "absolute", top: 0, left: 0, right: 0 },
   search: {
